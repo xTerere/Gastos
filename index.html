@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es-PY">
+<head>
+<meta charset="utf-8">
+<title>Gasto</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Anotá un gasto y su motivo. Suma solo y queda guardado en tu celular.">
+<meta name="theme-color" content="#2643d9" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#1a2c96" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Red Hat Display";src:url(display.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"Red Hat Text";src:url(text.woff2) format("woff2");font-weight:300 700;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#2643d9,#1a2c96);--paper:light-dark(#fff,#11152c);--ink:light-dark(#14183a,#eef0ff);--soft:light-dark(#5a6088,#a5acd6);--line:light-dark(#dfe2f3,#2b3158);--hot:#ff7a5c;--hotink:#2a0d05;--num:"Red Hat Display",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+main{max-width:1120px;margin:auto;padding:calc(28px + env(safe-area-inset-top)) 16px calc(56px + env(safe-area-inset-bottom));display:grid;gap:40px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;padding-top:56px;align-items:start}.top{position:sticky;top:40px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.head{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.head button{height:44px;padding:0 16px;border:1.5px solid #ffffff80;border-radius:12px;background:none;color:#fff;font-weight:600}
+h1{font:700 22px/1.1 var(--num);margin:0}
+.total{--n:5;font:800 clamp(34px,calc((min(100vw,560px) - 40px)/(var(--n)*.62 + 1.1)),92px)/1 var(--num);letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:6px 0 6px;white-space:nowrap}
+.total small{font-size:.42em;letter-spacing:0;margin-right:.25em;opacity:.8}
+.count{margin:0;color:#d5dcff;min-height:1.5em}
+form{margin-top:26px}
+.pair{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);background:var(--paper);color:var(--ink);border-radius:14px}
+.pair label{display:block;padding:10px 14px 4px;font-size:14px;font-weight:500;color:var(--soft)}
+.pair label+label{border-left:1px solid var(--line)}
+.pair input{display:block;width:100%;height:44px;border:0;background:none;padding:0;color:var(--ink);font-size:18px;font-weight:600;outline:0}
+.pair input::placeholder{color:var(--soft);opacity:.6;font-weight:400}
+.pair label:focus-within{box-shadow:inset 0 0 0 3px var(--hot);border-radius:14px}
+#monto{font-family:var(--num);font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:10px;margin-top:12px}
+.acts button{height:52px;border-radius:14px;border:0;font-weight:600;padding:0 18px}
+#ok{flex:1;background:var(--hot);color:var(--hotink);font-size:17px}
+#ok:active{transform:translateY(1px)}#ok:disabled{opacity:.6}
+.acts .alt{background:none;color:#fff;border:1.5px solid #ffffff80}
+.msg{min-height:44px;margin:6px 0 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.msg button{height:44px;border:0;background:none;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:0 6px}
+</style>
+<section class="top">
+<div class="head"><h1>Gasto</h1><button id="inst" type="button" hidden>Instalar app</button></div>
+<p class="total" id="total" aria-live="polite"><small>Gs.</small><span id="suma">0</span></p>
+<p class="count" id="count">Sin gastos todavía</p>
+<form id="f" novalidate autocomplete="off">
+<div class="pair">
+<label for="monto">Gasto (Gs.)<input id="monto" type="text" inputmode="numeric" placeholder="0" enterkeyhint="next"></label>
+<label for="motivo">Motivo<input id="motivo" type="text" maxlength="140" placeholder="¿En qué?" enterkeyhint="done"></label>
+</div>
+<div class="acts"><button id="ok" type="submit">Anotar gasto</button><button id="del" class="alt" type="button" hidden>Borrar</button><button id="no" class="alt" type="button" hidden>Cancelar</button></div>
+<div class="msg" role="status"><span id="msg"></span><button id="undo" type="button" hidden>Deshacer</button></div>
+</form>
+</section>
+<style>
+.paper{position:relative;background:var(--paper);color:var(--ink);padding:14px 0 20px;min-height:260px}
+.paper::before,.paper::after{content:"";position:absolute;left:0;right:0;height:10px;background:conic-gradient(from 135deg at 50% 0,var(--paper) 90deg,#0000 0) 50% 0/20px 100%}
+.paper::before{top:-9px}.paper::after{bottom:-9px;transform:scaleY(-1)}
+#list{list-style:none;margin:0;padding:0}
+#list li+li{border-top:1px dashed var(--line)}
+#list button{width:100%;min-height:64px;border:0;background:none;text-align:left;padding:10px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;align-items:center}
+#list button:focus-visible{outline-offset:-3px}
+#list li.on button{background:color-mix(in srgb,var(--hot) 22%,transparent)}
+#list li.new button{animation:in 1.4s ease-out}
+@keyframes in{from{background:color-mix(in srgb,var(--hot) 45%,transparent)}}
+@media(hover:hover){#list button:hover{background:color-mix(in srgb,var(--soft) 12%,transparent)}}
+#list b{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+#list time{grid-column:1;font-size:13.5px;color:var(--soft)}
+#list span{grid-column:2;grid-row:1/3;font:700 18px/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{margin:0;padding:64px 32px;text-align:center;color:var(--soft)}
+.empty strong{display:block;font:700 21px/1.2 var(--num);color:var(--ink);margin-bottom:6px}
+.hint p{margin:0 0 12px}.hint button{height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:12px;background:none;color:var(--ink);font-weight:600;font-size:15px}
+.hint{margin:0;padding:16px 18px 0;border-top:1px dashed var(--line);font-size:13.5px;color:var(--soft)}
+</style>
+<section class="paper" aria-label="Lista de gastos">
+<ul id="list"></ul>
+<p class="empty" id="empty"><strong>Todavía no hay gastos</strong>El primero que anotes aparece acá.</p>
+<div class="hint" id="hint" hidden><p>Tocá un gasto para corregirlo o borrarlo. La lista se guarda solo en este celular.</p><button id="send" type="button">Enviar lista</button></div>
+</section>
+</main>
+<script>
+{
+const KEY='gastos-v1',$=i=>document.getElementById(i),nf=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0}),
+df=new Intl.DateTimeFormat('es-PY',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}),
+dia=new Intl.DateTimeFormat('es-PY',{day:'numeric',month:'numeric'});
+const monto=$('monto'),motivo=$('motivo'),list=$('list');
+let items=[],edit=null,draft=['',''],undoFn=null,fresh=null;
+const num=v=>+String(v).replace(/,\d*$/,'').replace(/\D/g,'')||0,money=n=>n?nf.format(n):'';
+
+// Se lee siempre antes de guardar, así dos ventanas abiertas no se pisan.
+function load(){const t=localStorage.getItem(KEY);items=t?JSON.parse(t):[]}
+function save(fn){
+  try{load();const next=fn(items);localStorage.setItem(KEY,JSON.stringify(next));items=next;draw();return true}
+  catch{say('No se pudo guardar en este celular. Revisá que no estés en modo privado.');return false}}
+function say(t,undo){$('msg').textContent=t||'';undoFn=undo||null;$('undo').hidden=!undo}
+
+monto.addEventListener('input',()=>{
+  const v=monto.value,c=monto.selectionStart??v.length,right=v.slice(c).replace(/\D/g,'').length;
+  const s=money(num(v)%1e12);monto.value=s;
+  let p=s.length,k=right;while(p>0&&k>0){p--;if(/\d/.test(s[p]))k--}
+  monto.setSelectionRange(p,p)});
+monto.addEventListener('keydown',e=>{if(e.key==='Enter'&&!motivo.value.trim()){e.preventDefault();motivo.focus()}});
+
+function mode(id){edit=id;$('del').hidden=$('no').hidden=!id;$('ok').textContent=id?'Guardar':'Anotar gasto';draw()}
+function open(id){
+  const d=items.find(x=>x.id===id);if(!d)return;
+  if(!edit)draft=[monto.value,motivo.value];
+  monto.value=money(d.monto);motivo.value=d.motivo;say('');mode(id);
+  $('f').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+  monto.focus({preventScroll:true})}
+function close(){[monto.value,motivo.value]=draft;draft=['',''];mode(null)}
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const m=num(monto.value),t=motivo.value.trim();
+  if(!m&&!t){monto.focus();return}
+  if(!m){say('Falta el monto.');monto.focus();return}
+  if(!t){say('Falta el motivo.');motivo.focus();return}
+  if(edit){const id=edit;if(save(a=>a.map(x=>x.id===id?{...x,monto:m,motivo:t}:x))){close();say('Gasto corregido.')}return}
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);fresh=id;
+  if(save(a=>[{id,monto:m,motivo:t,fecha:Date.now()},...a])){monto.value=motivo.value='';say('');monto.focus();navigator.storage?.persist?.().catch(()=>{})}});
+$('no').addEventListener('click',()=>{close();say('')});
+$('del').addEventListener('click',()=>{
+  const id=edit,d=items.find(x=>x.id===id);
+  if(!d||!save(a=>a.filter(x=>x.id!==id)))return;
+  close();say('Gasto borrado.',()=>{if(save(a=>[...a,d].sort((x,y)=>y.fecha-x.fecha)))say('')})});
+$('undo').addEventListener('click',()=>undoFn?.());
+
+function draw(){
+  const s=nf.format(items.reduce((a,x)=>a+x.monto,0));
+  $('suma').textContent=s;$('total').style.setProperty('--n',Math.max(5,s.length));
+  $('count').textContent=!items.length?'Sin gastos todavía':items.length===1?'1 gasto anotado':items.length+' gastos anotados';
+  $('empty').hidden=!!items.length;$('hint').hidden=!items.length;
+  list.replaceChildren(...items.map(d=>{
+    const li=document.createElement('li'),b=document.createElement('button');b.type='button';
+    for(const[tag,t]of[['b',d.motivo],['time',df.format(d.fecha)],['span',nf.format(d.monto)]]){const x=document.createElement(tag);x.textContent=t;b.append(x)}
+    if(d.id===edit)li.className='on';if(d.id===fresh)li.className='new';
+    b.addEventListener('click',()=>open(d.id));li.append(b);return li}));
+  fresh=null}
+
+$('send').addEventListener('click',async()=>{
+  const text='Gastos: Gs. '+$('suma').textContent+'\n\n'+items.map(d=>`${dia.format(d.fecha)}  ${d.motivo}: ${nf.format(d.monto)}`).join('\n');
+  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);say('Lista copiada. Ya la podés pegar.')}}
+  catch(e){if(e.name!=='AbortError')say('No se pudo enviar la lista.')}});
+
+let ask=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('inst').hidden=false});
+addEventListener('appinstalled',()=>{$('inst').hidden=true});
+$('inst').addEventListener('click',async()=>{if(!ask)return;ask.prompt();await ask.userChoice;ask=null;$('inst').hidden=true});
+addEventListener('storage',e=>{if(e.key===KEY){try{load()}catch{}if(edit&&!items.some(x=>x.id===edit))close();else draw()}});
+try{load();draw()}catch{say('No se pudo leer lo guardado en este celular.')}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
